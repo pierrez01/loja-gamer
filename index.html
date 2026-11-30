@@ -30,9 +30,10 @@
                 <a href="#contato">Contato</a>
             </nav>
 
-            <a href="#carrinho" class="cart">
+            <button type="button" class="cart" id="cart-toggle" aria-label="Abrir carrinho, 0 item(ns)">
                 🛒 Carrinho
-            </a>
+                <span class="cart-count" id="cart-count" hidden>0</span>
+            </button>
 
         </div>
     </header>
@@ -164,26 +165,256 @@
 
 </section>
 
-        <section id="sobre" class="placeholder">
-            <h2>Sobre nossa loja</h2>
-            <p>Conheça nossa loja e nosso universo gamer.</p>
+        <!-- SOBRE NÓS -->
+        <section id="sobre" class="about">
+            <div class="container">
+
+                <div class="section-title">
+                    <h2>Sobre <span>nós</span></h2>
+                    <p>Uma loja feita por quem joga, para quem joga.</p>
+                </div>
+
+                <div class="about-grid">
+
+                    <div class="about-text">
+                        <p>
+                            A GameZone nasceu em 2018, quando três amigos cansados de
+                            não encontrar peças boas para montar seus PCs resolveram abrir
+                            a própria loja. O que começou com uma bancada e meia dúzia de
+                            teclados hoje é um catálogo com mais de 150 produtos.
+                        </p>
+                        <p>
+                            Trabalhamos com notebooks, computadores, placas de vídeo,
+                            monitores e periféricos das marcas que a comunidade gamer já
+                            conhece e confia. Antes de entrar no catálogo, cada item é
+                            testado pela nossa equipe.
+                        </p>
+                        <p>
+                            Se você está montando o primeiro setup ou atualizando o
+                            quinto, a gente ajuda a escolher sem empurrar o que você
+                            não precisa.
+                        </p>
+
+                        <ul class="about-values">
+                            <li>
+                                <h3>Produtos testados</h3>
+                                <p>Nossa equipe joga com o que vende antes de recomendar.</p>
+                            </li>
+                            <li>
+                                <h3>Preço justo</h3>
+                                <p>Comparamos o mercado toda semana para manter valores competitivos.</p>
+                            </li>
+                            <li>
+                                <h3>Pós-venda de verdade</h3>
+                                <p>Garantia, troca e suporte técnico em português, sem burocracia.</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <aside class="about-card" aria-label="Endereço da loja">
+                        <h3>Visite nossa loja</h3>
+
+                        <address>
+                            <strong>GameZone Loja Gamer</strong><br>
+                            Rua dos Jogadores, 256 – Sala 12<br>
+                            Bairro Centro<br>
+                            São Paulo – SP, 01310-000
+                        </address>
+
+                        <dl class="about-hours">
+                            <div>
+                                <dt>Segunda a sexta</dt>
+                                <dd>9h às 18h</dd>
+                            </div>
+                            <div>
+                                <dt>Sábado</dt>
+                                <dd>9h às 14h</dd>
+                            </div>
+                            <div>
+                                <dt>Domingo e feriados</dt>
+                                <dd>Fechado</dd>
+                            </div>
+                        </dl>
+
+                        <a href="#contato" class="about-link">Falar com a gente</a>
+                    </aside>
+
+                </div>
+
+                <div class="about-stats">
+                    <div>
+                        <strong>2018</strong>
+                        <span>ano de fundação</span>
+                    </div>
+                    <div>
+                        <strong>+150</strong>
+                        <span>produtos no catálogo</span>
+                    </div>
+                    <div>
+                        <strong>+20 mil</strong>
+                        <span>pedidos entregues</span>
+                    </div>
+                    <div>
+                        <strong>4,9 de 5</strong>
+                        <span>avaliação dos clientes</span>
+                    </div>
+                </div>
+
+            </div>
         </section>
 
-        <section id="carrinho" class="placeholder">
-            <h2>Carrinho</h2>
-            <p>Seus produtos selecionados aparecerão aqui.</p>
+        <!-- CONTATO -->
+        <section id="contato" class="contact">
+            <div class="container">
+
+                <div class="section-title">
+                    <h2>Fale <span>conosco</span></h2>
+                    <p>Dúvida sobre um produto, pedido ou garantia? Mande sua mensagem.</p>
+                </div>
+
+                <div class="contact-grid">
+
+                    <div class="contact-info">
+
+                        <div class="contact-item">
+                            <span class="contact-icon" aria-hidden="true">✉️</span>
+                            <div>
+                                <h3>E-mail</h3>
+                                <a href="mailto:contato@gamezone.com">contato@gamezone.com</a>
+                            </div>
+                        </div>
+
+                        <div class="contact-item">
+                            <span class="contact-icon" aria-hidden="true">💬</span>
+                            <div>
+                                <h3>WhatsApp</h3>
+                                <a href="https://wa.me/5511999999999" target="_blank" rel="noopener">(11) 99999-9999</a>
+                            </div>
+                        </div>
+
+                        <div class="contact-item">
+                            <span class="contact-icon" aria-hidden="true">📞</span>
+                            <div>
+                                <h3>Telefone</h3>
+                                <a href="tel:+551133334444">(11) 3333-4444</a>
+                            </div>
+                        </div>
+
+                        <div class="contact-item">
+                            <span class="contact-icon" aria-hidden="true">📍</span>
+                            <div>
+                                <h3>Endereço</h3>
+                                <p>Rua dos Jogadores, 256 – Sala 12<br>Centro, São Paulo – SP</p>
+                            </div>
+                        </div>
+
+                        <div class="contact-item">
+                            <span class="contact-icon" aria-hidden="true">🕒</span>
+                            <div>
+                                <h3>Atendimento</h3>
+                                <p>Seg a sex, 9h às 18h<br>Sáb, 9h às 14h</p>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <form class="contact-form" id="contact-form" novalidate>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="c-nome">Nome *</label>
+                                <input type="text" id="c-nome" name="nome" autocomplete="name"
+                                    placeholder="Seu nome" aria-describedby="err-nome" required>
+                                <span class="field-error" id="err-nome"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="c-email">E-mail *</label>
+                                <input type="email" id="c-email" name="email" autocomplete="email"
+                                    placeholder="voce@exemplo.com" aria-describedby="err-email" required>
+                                <span class="field-error" id="err-email"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="c-telefone">Telefone <small>(opcional)</small></label>
+                                <input type="tel" id="c-telefone" name="telefone" autocomplete="tel"
+                                    placeholder="(11) 91234-5678" aria-describedby="err-telefone">
+                                <span class="field-error" id="err-telefone"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="c-assunto">Assunto *</label>
+                                <select id="c-assunto" name="assunto" aria-describedby="err-assunto" required>
+                                    <option value="">Selecione...</option>
+                                    <option value="duvida">Dúvida sobre um produto</option>
+                                    <option value="pedido">Acompanhar pedido</option>
+                                    <option value="troca">Troca ou garantia</option>
+                                    <option value="parceria">Parcerias</option>
+                                    <option value="outro">Outro assunto</option>
+                                </select>
+                                <span class="field-error" id="err-assunto"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="c-mensagem">Mensagem *</label>
+                            <textarea id="c-mensagem" name="mensagem" rows="5" maxlength="500"
+                                placeholder="Como podemos ajudar?" aria-describedby="err-mensagem" required></textarea>
+                            <div class="field-meta">
+                                <span class="field-error" id="err-mensagem"></span>
+                                <span class="char-counter" id="c-contador">0 / 500</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="contact-submit" id="contact-submit">Enviar mensagem</button>
+
+                        <p class="form-feedback" id="form-feedback" role="status" aria-live="polite"></p>
+
+                    </form>
+
+                </div>
+
+            </div>
         </section>
+
     </main>
 
     <!-- FOOTER -->
-    <footer class="footer" id="contato">
+    <footer class="footer">
         <div class="container footer-content">
             <p>© 2026 GameZone - Todos os direitos reservados.</p>
             <p>Contato: contato@gamezone.com</p>
         </div>
     </footer>
 
-    <script src="js/produtos.js"></script>
+    <!-- CARRINHO (painel lateral) -->
+    <div class="cart-overlay" id="cart-overlay"></div>
+
+    <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true"
+        aria-labelledby="cart-title" aria-hidden="true">
+
+        <div class="cart-drawer-header">
+            <h2 id="cart-title">Seu carrinho</h2>
+            <button type="button" class="cart-close" id="cart-close" aria-label="Fechar carrinho">✕</button>
+        </div>
+
+        <div class="cart-items" id="cart-items"></div>
+
+        <div class="cart-footer" id="cart-footer" hidden>
+            <div class="cart-total">
+                <span>Total</span>
+                <strong id="cart-total">$0.00</strong>
+            </div>
+            <button type="button" class="checkout-btn" id="checkout-btn">Finalizar compra</button>
+            <button type="button" class="clear-cart-btn" id="clear-cart">Esvaziar carrinho</button>
+        </div>
+
+    </aside>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
     <script src="js/script.js"></script>
 
 </body>

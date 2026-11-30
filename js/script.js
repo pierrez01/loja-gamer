@@ -134,6 +134,19 @@ function criarCard(produto) {
     imagem.alt = produto.title;
     imagem.loading = "lazy";
 
+    // Se a imagem não carregar, mostra uma ilustração no lugar
+    imagem.addEventListener("error", function () {
+        imagem.src = gerarImagemProduto(
+            produto.emoji || "🛒",
+            produto.title,
+            produto.cor || "#7e22ce"
+        );
+    }, { once: true });
+
+    if (produto.fotoGenerica) {
+        imagem.classList.add("foto-categoria");
+    }
+
     const nome = document.createElement("h3");
     nome.textContent = produto.title;
 
@@ -142,19 +155,40 @@ function criarCard(produto) {
 
     const preco = document.createElement("span");
     preco.classList.add("product-price");
+    preco.textContent = formatarPreco(produto.price);
 
-    preco.textContent = produto.price.toLocaleString(
-        "en-US",
-        {
-            style: "currency",
-            currency: "USD"
-        }
+    const botaoCarrinho = document.createElement("button");
+    botaoCarrinho.type = "button";
+    botaoCarrinho.classList.add("add-cart-btn");
+    botaoCarrinho.textContent = "🛒 Adicionar ao carrinho";
+    botaoCarrinho.setAttribute(
+        "aria-label",
+        "Adicionar " + produto.title + " ao carrinho"
     );
+
+    botaoCarrinho.addEventListener("click", function () {
+
+        adicionarAoCarrinho(produto);
+
+        botaoCarrinho.textContent = "✓ Adicionado!";
+        botaoCarrinho.classList.add("added");
+
+        setTimeout(function () {
+            botaoCarrinho.textContent = "🛒 Adicionar ao carrinho";
+            botaoCarrinho.classList.remove("added");
+        }, 1200);
+
+    });
+
+    const rodape = document.createElement("div");
+    rodape.classList.add("product-footer");
+    rodape.appendChild(preco);
+    rodape.appendChild(botaoCarrinho);
 
     card.appendChild(imagem);
     card.appendChild(nome);
     card.appendChild(descricao);
-    card.appendChild(preco);
+    card.appendChild(rodape);
 
     return card;
 
@@ -350,6 +384,7 @@ carregarProdutos();
 const EXTRAS_DADOS = {
 
     teclados: {
+        foto: "keyboard",
         emoji: "⌨️",
         cor: "#7e22ce",
         itens: [
@@ -373,6 +408,7 @@ const EXTRAS_DADOS = {
     },
 
     mouses: {
+        foto: "computermouse",
         emoji: "🖱️",
         cor: "#9333ea",
         itens: [
@@ -396,6 +432,7 @@ const EXTRAS_DADOS = {
     },
 
     headsets: {
+        foto: "headset",
         emoji: "🎧",
         cor: "#a855f7",
         itens: [
@@ -419,6 +456,7 @@ const EXTRAS_DADOS = {
     },
 
     monitores: {
+        foto: "computer,monitor/all",
         emoji: "🖥️",
         cor: "#6b21a8",
         itens: [
@@ -442,6 +480,7 @@ const EXTRAS_DADOS = {
     },
 
     "placas-de-video": {
+        foto: "graphicscard",
         emoji: "🎮",
         cor: "#c026d3",
         itens: [
@@ -465,6 +504,7 @@ const EXTRAS_DADOS = {
     },
 
     computadores: {
+        foto: "gamingpc",
         emoji: "💻",
         cor: "#5b21b6",
         itens: [
@@ -488,6 +528,7 @@ const EXTRAS_DADOS = {
     },
 
     acessorios: {
+        foto: "gamepad",
         emoji: "🕹️",
         cor: "#86198f",
         itens: [
@@ -549,6 +590,27 @@ function gerarImagemProduto(emoji, nome, cor) {
 
 }
 
+// FOTOS PERSONALIZADAS (opcional)
+// Para usar a foto exata de um produto, coloque a imagem na pasta img/
+// e informe aqui o nome do produto e o caminho do arquivo. Exemplo:
+//   "Razer BlackWidow V4": "img/razer-blackwidow-v4.jpg",
+const FOTOS_PERSONALIZADAS = {
+};
+
+// Foto de banco de imagens relacionada à categoria (loremflickr.com).
+// O parâmetro "lock" mantém a mesma foto para cada produto.
+let contadorFotos = 0;
+
+function fotoDaCategoria(tag) {
+
+    contadorFotos++;
+
+    const caminho = tag.includes("/") ? tag : tag + "/all";
+
+    return "https://loremflickr.com/400/300/" + caminho + "?lock=" + contadorFotos;
+
+}
+
 const PRODUTOS_EXTRAS = [];
 
 Object.keys(EXTRAS_DADOS).forEach(function (categoria) {
@@ -562,9 +624,487 @@ Object.keys(EXTRAS_DADOS).forEach(function (categoria) {
             description: item[2] + ".",
             price: item[1],
             category: categoria,
-            thumbnail: gerarImagemProduto(grupo.emoji, item[0], grupo.cor)
+            thumbnail: FOTOS_PERSONALIZADAS[item[0]] || fotoDaCategoria(grupo.foto),
+            fotoGenerica: !FOTOS_PERSONALIZADAS[item[0]],
+            emoji: grupo.emoji,
+            cor: grupo.cor
         });
 
     });
+
+});
+
+
+/* ============================================
+   CARRINHO DE COMPRAS
+   ============================================ */
+
+const CHAVE_CARRINHO = "gamezone-carrinho";
+const LIMITE_POR_ITEM = 99;
+
+const cartToggle = document.getElementById("cart-toggle");
+const cartCount = document.getElementById("cart-count");
+const cartDrawer = document.getElementById("cart-drawer");
+const cartOverlay = document.getElementById("cart-overlay");
+const cartClose = document.getElementById("cart-close");
+const cartItems = document.getElementById("cart-items");
+const cartFooter = document.getElementById("cart-footer");
+const cartTotal = document.getElementById("cart-total");
+const checkoutBtn = document.getElementById("checkout-btn");
+const clearCartBtn = document.getElementById("clear-cart");
+const toast = document.getElementById("toast");
+
+let carrinho = lerCarrinhoSalvo();
+let ultimoFoco = null;
+let temporizadorToast = null;
+
+function formatarPreco(valor) {
+    return valor.toLocaleString("en-US", {
+        style: "currency",
+        currency: "USD"
+    });
+}
+
+function idProduto(produto) {
+    return produto.category + "|" + produto.title;
+}
+
+function lerCarrinhoSalvo() {
+    try {
+        const dados = JSON.parse(localStorage.getItem(CHAVE_CARRINHO));
+        return Array.isArray(dados) ? dados : [];
+    } catch (erro) {
+        return [];
+    }
+}
+
+function salvarCarrinho() {
+    try {
+        localStorage.setItem(CHAVE_CARRINHO, JSON.stringify(carrinho));
+    } catch (erro) {
+        // Sem localStorage o carrinho continua funcionando, só não é guardado.
+    }
+}
+
+function mostrarToast(texto) {
+    toast.textContent = texto;
+    toast.classList.add("show");
+    clearTimeout(temporizadorToast);
+    temporizadorToast = setTimeout(function () {
+        toast.classList.remove("show");
+    }, 2600);
+}
+
+function adicionarAoCarrinho(produto) {
+
+    const id = idProduto(produto);
+    const existente = carrinho.find(function (item) {
+        return item.id === id;
+    });
+
+    if (existente) {
+        if (existente.qtd >= LIMITE_POR_ITEM) {
+            mostrarToast("Limite de " + LIMITE_POR_ITEM + " unidades por produto.");
+            return;
+        }
+        existente.qtd++;
+    } else {
+        carrinho.push({
+            id: id,
+            title: produto.title,
+            price: produto.price,
+            thumbnail: produto.thumbnail,
+            emoji: produto.emoji,
+            cor: produto.cor,
+            qtd: 1
+        });
+    }
+
+    salvarCarrinho();
+    renderizarCarrinho();
+    mostrarToast(produto.title + " foi adicionado ao carrinho.");
+
+    cartCount.classList.remove("bump");
+    void cartCount.offsetWidth; // reinicia a animação
+    cartCount.classList.add("bump");
+
+}
+
+function alterarQuantidade(id, delta) {
+
+    const item = carrinho.find(function (i) {
+        return i.id === id;
+    });
+
+    if (!item) {
+        return;
+    }
+
+    item.qtd += delta;
+
+    if (item.qtd <= 0) {
+        removerDoCarrinho(id);
+        return;
+    }
+
+    if (item.qtd > LIMITE_POR_ITEM) {
+        item.qtd = LIMITE_POR_ITEM;
+    }
+
+    salvarCarrinho();
+    renderizarCarrinho();
+
+}
+
+function removerDoCarrinho(id) {
+    carrinho = carrinho.filter(function (item) {
+        return item.id !== id;
+    });
+    salvarCarrinho();
+    renderizarCarrinho();
+}
+
+function esvaziarCarrinho() {
+    carrinho = [];
+    salvarCarrinho();
+    renderizarCarrinho();
+}
+
+function totalEmCentavos() {
+    return carrinho.reduce(function (soma, item) {
+        return soma + Math.round(item.price * 100) * item.qtd;
+    }, 0);
+}
+
+function criarElemento(tag, classe, texto) {
+    const el = document.createElement(tag);
+    if (classe) {
+        el.className = classe;
+    }
+    if (texto !== undefined) {
+        el.textContent = texto;
+    }
+    return el;
+}
+
+function criarBotaoQtd(texto, rotulo, acao) {
+    const botao = criarElemento("button", "qty-btn", texto);
+    botao.type = "button";
+    botao.setAttribute("aria-label", rotulo);
+    botao.addEventListener("click", acao);
+    return botao;
+}
+
+function criarLinhaCarrinho(item) {
+
+    const linha = criarElemento("article", "cart-item");
+
+    const imagem = document.createElement("img");
+    imagem.src = item.thumbnail;
+    imagem.alt = item.title;
+    imagem.addEventListener("error", function () {
+        imagem.src = gerarImagemProduto(
+            item.emoji || "🛒",
+            item.title,
+            item.cor || "#7e22ce"
+        );
+    }, { once: true });
+
+    const info = criarElemento("div", "cart-item-info");
+    info.appendChild(criarElemento("h3", "", item.title));
+    info.appendChild(
+        criarElemento("span", "cart-item-unit", formatarPreco(item.price) + " cada")
+    );
+
+    const controles = criarElemento("div", "qty-controls");
+    controles.appendChild(
+        criarBotaoQtd("−", "Diminuir quantidade de " + item.title, function () {
+            alterarQuantidade(item.id, -1);
+        })
+    );
+    controles.appendChild(criarElemento("span", "qty-value", String(item.qtd)));
+    controles.appendChild(
+        criarBotaoQtd("+", "Aumentar quantidade de " + item.title, function () {
+            alterarQuantidade(item.id, 1);
+        })
+    );
+    info.appendChild(controles);
+
+    const lateral = criarElemento("div", "cart-item-side");
+    lateral.appendChild(
+        criarElemento(
+            "strong",
+            "cart-item-total",
+            formatarPreco((Math.round(item.price * 100) * item.qtd) / 100)
+        )
+    );
+
+    const remover = criarElemento("button", "remove-btn", "Remover");
+    remover.type = "button";
+    remover.setAttribute("aria-label", "Remover " + item.title + " do carrinho");
+    remover.addEventListener("click", function () {
+        removerDoCarrinho(item.id);
+    });
+    lateral.appendChild(remover);
+
+    linha.appendChild(imagem);
+    linha.appendChild(info);
+    linha.appendChild(lateral);
+
+    return linha;
+
+}
+
+function renderizarCarrinho() {
+
+    const quantidadeTotal = carrinho.reduce(function (soma, item) {
+        return soma + item.qtd;
+    }, 0);
+
+    cartCount.textContent = quantidadeTotal;
+    cartCount.hidden = quantidadeTotal === 0;
+
+    cartToggle.setAttribute(
+        "aria-label",
+        "Abrir carrinho, " + quantidadeTotal + " item(ns)"
+    );
+
+    cartItems.innerHTML = "";
+
+    if (carrinho.length === 0) {
+
+        const vazio = criarElemento("div", "cart-empty");
+        vazio.appendChild(criarElemento("span", "cart-empty-icon", "🛒"));
+        vazio.appendChild(criarElemento("p", "", "Seu carrinho está vazio."));
+        vazio.appendChild(
+            criarElemento("small", "", "Escolha um produto e clique em “Adicionar ao carrinho”.")
+        );
+
+        const verProdutos = criarElemento("a", "cart-empty-link", "Ver produtos");
+        verProdutos.href = "#produtos";
+        verProdutos.addEventListener("click", fecharCarrinho);
+        vazio.appendChild(verProdutos);
+
+        cartItems.appendChild(vazio);
+        cartFooter.hidden = true;
+        return;
+
+    }
+
+    carrinho.forEach(function (item) {
+        cartItems.appendChild(criarLinhaCarrinho(item));
+    });
+
+    cartTotal.textContent = formatarPreco(totalEmCentavos() / 100);
+    cartFooter.hidden = false;
+
+}
+
+function abrirCarrinho() {
+    ultimoFoco = document.activeElement;
+    cartDrawer.classList.add("open");
+    cartOverlay.classList.add("open");
+    cartDrawer.setAttribute("aria-hidden", "false");
+    document.body.classList.add("no-scroll");
+    cartClose.focus();
+}
+
+function fecharCarrinho() {
+    cartDrawer.classList.remove("open");
+    cartOverlay.classList.remove("open");
+    cartDrawer.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("no-scroll");
+    if (ultimoFoco && typeof ultimoFoco.focus === "function") {
+        ultimoFoco.focus();
+    }
+}
+
+cartToggle.addEventListener("click", abrirCarrinho);
+cartClose.addEventListener("click", fecharCarrinho);
+cartOverlay.addEventListener("click", fecharCarrinho);
+clearCartBtn.addEventListener("click", esvaziarCarrinho);
+
+checkoutBtn.addEventListener("click", function () {
+
+    if (carrinho.length === 0) {
+        return;
+    }
+
+    esvaziarCarrinho();
+    fecharCarrinho();
+    mostrarToast("Pedido realizado! Obrigado por comprar na GameZone 🎮");
+
+});
+
+document.addEventListener("keydown", function (evento) {
+    if (evento.key === "Escape" && cartDrawer.classList.contains("open")) {
+        fecharCarrinho();
+    }
+});
+
+renderizarCarrinho();
+
+
+/* ============================================
+   FORMULÁRIO DE CONTATO
+   ============================================ */
+
+const formContato = document.getElementById("contact-form");
+const campoNome = document.getElementById("c-nome");
+const campoEmail = document.getElementById("c-email");
+const campoTelefone = document.getElementById("c-telefone");
+const campoAssunto = document.getElementById("c-assunto");
+const campoMensagem = document.getElementById("c-mensagem");
+const contadorMensagem = document.getElementById("c-contador");
+const feedbackForm = document.getElementById("form-feedback");
+const botaoEnviar = document.getElementById("contact-submit");
+
+const regrasContato = [
+    {
+        campo: campoNome,
+        erro: document.getElementById("err-nome"),
+        validar: function (v) {
+            return v.length < 3 ? "Informe seu nome (mínimo de 3 letras)." : "";
+        }
+    },
+    {
+        campo: campoEmail,
+        erro: document.getElementById("err-email"),
+        validar: function (v) {
+            if (v === "") {
+                return "Informe seu e-mail.";
+            }
+            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)
+                ? ""
+                : "Digite um e-mail válido, como nome@exemplo.com.";
+        }
+    },
+    {
+        campo: campoTelefone,
+        erro: document.getElementById("err-telefone"),
+        validar: function (v) {
+            if (v === "") {
+                return "";
+            }
+            const digitos = v.replace(/\D/g, "").length;
+            return digitos < 10 || digitos > 11
+                ? "Digite o telefone com DDD, por exemplo (11) 91234-5678."
+                : "";
+        }
+    },
+    {
+        campo: campoAssunto,
+        erro: document.getElementById("err-assunto"),
+        validar: function (v) {
+            return v === "" ? "Escolha um assunto." : "";
+        }
+    },
+    {
+        campo: campoMensagem,
+        erro: document.getElementById("err-mensagem"),
+        validar: function (v) {
+            return v.length < 10
+                ? "Escreva uma mensagem com pelo menos 10 caracteres."
+                : "";
+        }
+    }
+];
+
+function validarCampo(regra) {
+
+    const mensagem = regra.validar(regra.campo.value.trim());
+
+    regra.erro.textContent = mensagem;
+    regra.campo.classList.toggle("invalid", mensagem !== "");
+    regra.campo.setAttribute("aria-invalid", mensagem !== "" ? "true" : "false");
+
+    return mensagem === "";
+
+}
+
+function formatarTelefone(valor) {
+
+    const d = valor.replace(/\D/g, "").slice(0, 11);
+
+    if (d.length <= 2) {
+        return d;
+    }
+    if (d.length <= 6) {
+        return "(" + d.slice(0, 2) + ") " + d.slice(2);
+    }
+    if (d.length <= 10) {
+        return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6);
+    }
+    return "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7);
+
+}
+
+regrasContato.forEach(function (regra) {
+
+    regra.campo.addEventListener("blur", function () {
+        validarCampo(regra);
+    });
+
+    // Depois de um erro, revalida enquanto a pessoa digita
+    regra.campo.addEventListener("input", function () {
+        if (regra.campo.classList.contains("invalid")) {
+            validarCampo(regra);
+        }
+    });
+
+});
+
+campoTelefone.addEventListener("input", function () {
+    campoTelefone.value = formatarTelefone(campoTelefone.value);
+});
+
+campoMensagem.addEventListener("input", function () {
+    contadorMensagem.textContent =
+        campoMensagem.value.length + " / " + campoMensagem.maxLength;
+});
+
+formContato.addEventListener("submit", function (evento) {
+
+    evento.preventDefault();
+
+    feedbackForm.textContent = "";
+    feedbackForm.className = "form-feedback";
+
+    let primeiroInvalido = null;
+
+    regrasContato.forEach(function (regra) {
+        if (!validarCampo(regra) && !primeiroInvalido) {
+            primeiroInvalido = regra.campo;
+        }
+    });
+
+    if (primeiroInvalido) {
+        primeiroInvalido.focus();
+        feedbackForm.textContent = "Corrija os campos destacados e envie novamente.";
+        feedbackForm.classList.add("error");
+        return;
+    }
+
+    // Envio simulado: não há servidor neste projeto.
+    // Para receber as mensagens de verdade, troque este setTimeout por um fetch()
+    // para um serviço de formulários (ex.: Formspree) ou para o seu back-end.
+    botaoEnviar.disabled = true;
+    botaoEnviar.textContent = "Enviando...";
+
+    setTimeout(function () {
+
+        const primeiroNome = campoNome.value.trim().split(" ")[0];
+
+        formContato.reset();
+        contadorMensagem.textContent = "0 / " + campoMensagem.maxLength;
+
+        botaoEnviar.disabled = false;
+        botaoEnviar.textContent = "Enviar mensagem";
+
+        feedbackForm.textContent =
+            "Obrigado, " + primeiroNome + "! Recebemos sua mensagem e vamos responder em até 1 dia útil.";
+        feedbackForm.classList.add("success");
+
+    }, 900);
 
 });
